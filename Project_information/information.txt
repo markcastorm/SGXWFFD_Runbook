@@ -1,0 +1,85 @@
+Follow the SIMBA pipeline architecture documented in:
+- D:\Projects\SIMBA-RUNBOOKS\TLIAD_Runbook\Project_information\CLAUDE.md (full technical context)
+((D:\Projects\SIMBA-RUNBOOKS\TLIAD_Runbook\scraper.py)
+(D:\Projects\SIMBA-RUNBOOKS\TLIAD_Runbook\orchestrator.py)
+(D:\Projects\SIMBA-RUNBOOKS\TLIAD_Runbook\main.py)
+(D:\Projects\SIMBA-RUNBOOKS\TLIAD_Runbook\file_generator.py)
+(D:\Projects\SIMBA-RUNBOOKS\TLIAD_Runbook\extractor.py)
+(D:\Projects\SIMBA-RUNBOOKS\TLIAD_Runbook\config.py)) so this are the files that make upt the claud.md  read them only if you dont udertand the claude.md file to save tokens
+
+
+- D:\Projects\SIMBA-RUNBOOKS\Runbook_RELPRCLVLINDX\Project_information\PIPELINE_PROMPT.md (file skeletons + rules)
+
+Same structure: config.py, scraper.py, extractor.py, file_generator.py, orchestrator.py, main.py
+Same output: DATA .xls, META .xls, ZIP, master CSV update, timestamped + latest folders
+Same environment: Windows dev, Docker Linux production, all packages pre-installed, os.path.join() everywhere
+
+now weare getting started on a new runnbook(C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\SGXWFFD_Runbook.xlsx) its excel file you can use a script to read excell files since you cant read excel files
+Here is the csv version (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\SGXWFFD_DATA_20250504 - DATA.csv) of the manual data
+HEre is the xlsx version (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\SGXWFFD_DATA_20250504.xlsx)
+Meta  file (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\SGXWFFD_META_20260504.xlsx)
+
+analyze them first before we started 
+thistime we will  have the config.py  add the necessary collumns mapinng since the sub headers and headers in the manual data will be exactly the way they are to every output and in the exact arrangemen  since they are absolute unless other wise
+remember they are absolute so store them in the config .py
+(C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\SGXWFFD_DATA_20250504 - DATA.csv)  analyze these files verry keenly they are verry important  lets get started
+
+lets first start with the scraper.py 
+we need to  visit this link using selenium stealth ensure we mimic human clicks   and winreg too ensure it works for linux too other wise if it cant dont use it also ensure also works for headles true too
+lets visit this link
+(https://www.sgx.com/research-education/data-reports)
+
+lets go with the flow so when we visit the site for the first time it loooks like this (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\image1.png)
+
+here is a sample txt of the html (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\sample.txt)
+the process needs to be as dynamic a spossible we look for (<div><a class="article-list-result-item-link website-link text-body" href="https://api2.sgx.com/sites/default/files/2026-05/SGX%20Fund%20Flow%20Weekly%20Tracker%20%28Week%20of%2027%20April%202026%29.xlsx" target="_blank">SGX Fund Flow Weekly Tracker (Week of 27 April 2026)</a></div>)
+for the laates (SGX Fund Flow Weekly Tracker) report     you can see the dates that will help us determin if the data is new  or not  so save it in a json
+ clicking the latest fund flow report will trigger an excel file download (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\SGX Fund Flow Weekly Tracker (Week of 27 April 2026).xlsx) like this  save it in the downloads folder with time stamped subfolders for evry runnbook
+
+
+ we have a separate way of determining wich week this report is for listen closely firs think will be that the extractor will analyze the excell file as you see we have different tabs right (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\image3.png)
+we need 2 tabs  Institutional and retail you need to identify them dynamicaly without hard coding anls a falback of using context from in side the tabs to identify the tabs incase  tabname changes (my point lets make it future proof  analyze inside the tabs understand the positioning dynamicaly be fore we stare picking data (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\image2.png))
+(C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\image4.png)
+
+we need to dynamically identify the collumn with the Date on both tabs look for the latest date    for now we can see we have  04/27/2026 right analyze youre self you will see we go back to the run book (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\image5.png)
+ (=YEAR(B130)&"-"&TEXT(ROUNDUP((B130-DATE(YEAR(B130),1,1)+1)/7,0),"00")) this is what i used to determine the  week this data is for (2026-17) this is what we use as our data date in the output  (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\SGXWFFD_DATA_20250504.xlsx)   that is haow we determine the week 
+ now for the mapping its preety straight forward   the overal column on both tabs contain a sum formulat  so ussual i copy it paste it as values (C:\Users\Mark Castro\Documents\SGXWFFD_Runbook\Project_information\image6.png)   as you can see  (-379.37348722646)  it will gives us this so  we save the value with all it decimall placess dynamicaly  remember it finacial data   the rest of the values you can map them  to the output dynamicaly based on the headers and subheaders  down worry about mu output ijust added the decimals manualy  inorder to see the whole values make it dynamic such that the decimals from the souce are saved fully to the output without truncation   ensure the whoule pipeling is dynamic we save the output in the output folder with timstamped subfolders for every run   and a latest subfolder always holding the lates files on every run    (DATA,META,ZIP)    happy codding this is an easy runbook dont make assumptions folow the instructions  thats the way i need my data  be efficient dont waste tokens be efficient
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
