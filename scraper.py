@@ -168,10 +168,20 @@ def _find_fund_flow_link(driver):
 
     logger.info('Searching for latest Fund Flow Weekly Tracker link...')
 
-    links = driver.find_elements(By.CSS_SELECTOR, config.REPORT_LINK_SELECTOR)
+    # Collect candidate links — try CSS selector first, XPath text-search second
+    candidate_elements = driver.find_elements(By.CSS_SELECTOR, config.REPORT_LINK_SELECTOR)
+    if not candidate_elements:
+        logger.warning(
+            f'CSS selector returned no elements ({config.REPORT_LINK_SELECTOR}), '
+            f'falling back to XPath text search'
+        )
+        candidate_elements = driver.find_elements(
+            By.XPATH,
+            f'//a[contains(text(),"{config.FUND_FLOW_KEYWORD}")]'
+        )
 
     fund_flow_links = []
-    for link in links:
+    for link in candidate_elements:
         text = (link.text or '').strip()
         href = link.get_attribute('href') or ''
 
@@ -292,8 +302,41 @@ def _wait_for_downloaded_file(download_dir, timeout=None):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Debug snapshot (saved when scraping fails so the next fix is easy)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _save_debug_snapshot(driver):
+    """Save page HTML and a screenshot to debug/ for post-mortem inspection."""
+    from datetime import datetime as _dt
+    try:
+        debug_dir = os.path.join(config.BASE_DIR, 'debug')
+        os.makedirs(debug_dir, exist_ok=True)
+        ts = _dt.now().strftime('%Y%m%d_%H%M%S')
+
+        src_path = os.path.join(debug_dir, f'page_{ts}.html')
+        with open(src_path, 'w', encoding='utf-8') as f:
+            f.write(driver.page_source)
+        logger.info(f'Debug HTML saved: {src_path}')
+
+        ss_path = os.path.join(debug_dir, f'screenshot_{ts}.png')
+        driver.save_screenshot(ss_path)
+        logger.info(f'Debug screenshot saved: {ss_path}')
+    except Exception as exc:
+        logger.warning(f'Debug snapshot failed: {exc}')
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Scroll / load more if needed
 # ─────────────────────────────────────────────────────────────────────────────
+
+# Ordered from most-specific to broadest; tried in sequence if primary fails.
+_REPORT_LINK_FALLBACKS = [
+    ('css', 'a.article-list-result-item-link'),
+    ('xpath', '//a[contains(@class,"article-list-result-item")]'),
+    ('xpath', '//a[contains(@href,".xlsx")]'),
+    ('xpath', '//a[contains(text(),"SGX Fund Flow")]'),
+]
+
 
 def _wait_for_reports_to_load(driver):
     """Wait for the report list to be populated on the page."""
@@ -302,13 +345,45 @@ def _wait_for_reports_to_load(driver):
     from selenium.webdriver.support import expected_conditions as EC
 
     logger.info('Waiting for report list to load...')
+    logger.debug(f'Actual URL after navigation: {driver.current_url}')
 
-    wait = WebDriverWait(driver, config.WAIT_TIMEOUT)
-    wait.until(EC.presence_of_element_located(
-        (By.CSS_SELECTOR, config.REPORT_LINK_SELECTOR)
-    ))
-    _human_delay(2.0, 3.0)
-    logger.info('Report list loaded')
+    # Scroll down then back up to trigger intersection-observer lazy loading
+    # (required in headless mode where the viewport doesn't fire by itself)
+    driver.execute_script('window.scrollTo(0, 600);')
+    time.sleep(1)
+    driver.execute_script('window.scrollTo(0, 0);')
+
+    # Try the primary selector for the full timeout
+    primary_by = By.CSS_SELECTOR
+    primary_sel = config.REPORT_LINK_SELECTOR
+    try:
+        wait = WebDriverWait(driver, config.WAIT_TIMEOUT)
+        wait.until(EC.presence_of_element_located((primary_by, primary_sel)))
+        _human_delay(2.0, 3.0)
+        logger.info('Report list loaded')
+        return
+    except Exception:
+        logger.warning(
+            f'Primary selector timed out ({config.WAIT_TIMEOUT}s): '
+            f'{primary_sel} — trying fallbacks on current DOM'
+        )
+
+    # Primary timed out — check fallbacks immediately on whatever DOM is loaded
+    by_map = {'css': By.CSS_SELECTOR, 'xpath': By.XPATH}
+    for kind, sel in _REPORT_LINK_FALLBACKS[1:]:   # skip [0] = already tried
+        elements = driver.find_elements(by_map[kind], sel)
+        if elements:
+            logger.info(f'Report list loaded via fallback selector: {sel}')
+            _human_delay(2.0, 3.0)
+            return
+
+    # Nothing matched — save a debug snapshot so the next fix is fast
+    _save_debug_snapshot(driver)
+    raise RuntimeError(
+        f'Report links not found after {config.WAIT_TIMEOUT}s. '
+        f'Tried: {[s for _, s in _REPORT_LINK_FALLBACKS]}. '
+        f'Debug snapshot saved to debug/.'
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -403,6 +478,10 @@ def download():
 
         return xlsx_path, link_text
 
+    except Exception:
+        if driver:
+            _save_debug_snapshot(driver)
+        raise
     finally:
         if driver:
             driver.quit()

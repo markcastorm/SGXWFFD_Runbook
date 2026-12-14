@@ -23,12 +23,12 @@ OUTPUT_RUN_DIR    = os.path.join(OUTPUT_DIR, RUN_TIMESTAMP)
 LATEST_OUTPUT_DIR = os.path.join(OUTPUT_DIR, 'latest')
 
 # ── Source ────────────────────────────────────────────────────────────────────
-BASE_URL     = 'https://www.sgx.com/research-education/data-reports'
+BASE_URL     = 'https://www.sgx.com/stock-exchange/data-reports'
 DATASET_NAME = 'SGXWFFD'
 
 # ── Browser ───────────────────────────────────────────────────────────────────
 HEADLESS_MODE      = True
-WAIT_TIMEOUT       = 60
+WAIT_TIMEOUT       = 90
 PAGE_LOAD_DELAY    = 5
 DOWNLOAD_WAIT_TIME = 120
 
